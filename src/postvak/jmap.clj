@@ -38,7 +38,12 @@
       (get "methodResponses")
       first
       second
-      (get "list"))
+      (get "list")))
+
+(defn index-mailboxes
+  "Raw Mailbox/get list -> {:by-name {name->id} :by-role {role->id}}."
+  [mailboxes]
+
   )
 
 (comment
