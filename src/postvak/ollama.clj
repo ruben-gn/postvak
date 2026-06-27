@@ -1,5 +1,5 @@
 (ns postvak.ollama
-  "Ask questions to an LLM on the Ollama server."
+  "Ask an LLM on the Ollama server questions."
   (:require [clj-http.client :as http]
             [clojure.data.json :as json]))
 
@@ -8,9 +8,10 @@
   [prompt]
   (-> (http/post "http://localhost:11434/api/generate"
                  {:content-type :json
-                  :body         (json/write-str {"model"  "granite3.1-dense:2b"
-                                                 "prompt" prompt
-                                                 "stream" false})})
+                  :body         (json/write-str {"model"   "granite3.1-dense:2b"
+                                                 "prompt"  prompt
+                                                 "stream"  false
+                                                 "options" {"temperature" 0}})})
       :body
       json/read-str
       (get "response")
