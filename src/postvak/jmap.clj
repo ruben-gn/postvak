@@ -23,7 +23,7 @@
       :body
       json/read-str))
 
-(defn- single-response
+(defn single-response
   "Dig the payload out of a single-call JMAP envelope."
   [response]
   (-> response (get "methodResponses") first second))
@@ -59,8 +59,8 @@
               :account-id (get-in session ["primaryAccounts" "urn:ietf:params:jmap:mail"])}]
     (assoc base :mailboxes (-> base list-mailboxes index-mailboxes))))
 
-(defn email-query
-  "Query the newest 5 Inbox emails; returns the raw Email/query response."
+(defn recent-email-ids
+  "The newest 5 inbox email ids — internal step for recent-emails."
   [{:keys [account-id mailboxes] :as context}]
   (-> (jmap-call context
                  [["Email/query"
@@ -72,8 +72,8 @@
       single-response
       (get "ids")))
 
-(defn email-get
-  "Fetch the given emails by id; returns {:emails [...] :not-found [...]}.
+(defn fetch-emails
+  "Fetch full details for the given email ids; returns {:emails [...] :not-found [...]}.
   Requests: from, subject, preview, receivedAt, hasAttachment, listId header, List-Unsubscribe header."
   [context ids]
   (let [response (jmap-call context
@@ -86,9 +86,16 @@
     {:emails    (get result "list")
      :not-found (get result "notFound")}))
 
+;; TODO: recent-emails does two round-trips (query then get). JMAP can chain these
+;; in one request via a result back-reference (Email/get reads "#ids" from Email/query).
+;; Switch to that later as the idiomatic one-request form.
+(defn recent-emails
+  "The latest 5 inbox emails, with full details (a vector of email maps)."
+  [context]
+  (:emails (fetch-emails context (recent-email-ids context))))
+
 (comment
   (def token (clojure.string/trim (slurp (str (System/getProperty "user.home") "/.fastmail-token"))))
   (def context (connect token))
-  (email-query context)
-  (def mails (email-get context (email-query context)))
+  (recent-emails context)
   )
