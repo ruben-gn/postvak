@@ -98,4 +98,15 @@
   (def token (clojure.string/trim (slurp (str (System/getProperty "user.home") "/.fastmail-token"))))
   (def context (connect token))
   (recent-emails context)
+
+  ; shape of an email (fetch-emails output):
+  (def mail {"id"                            "example-email-id"
+             "from"                          [{"name" "Example Sender", "email" "sender@example.com"}]
+             "subject"                       "Example newsletter subject"
+             "preview"                       "Example preview text for an email message. This should not contain real names, addresses, order numbers, or other personal information."
+             "receivedAt"                    "2026-01-01T12:00:00Z"
+             "hasAttachment"                 false
+             "header:List-Id:asText"         "<newsletter.example.com>"
+             "header:List-Unsubscribe:asRaw" "<https://example.com/unsub>"})
   )
+
