@@ -1,6 +1,7 @@
 (ns postvak.classify
   (:require [clojure.java.io :as io]
-            [clojure.string :as str]))
+            [clojure.string :as str]
+            [postvak.ollama :as llm]))
 
 (def rules (slurp (io/resource "classifier_rules_v1.txt")))
 
@@ -30,9 +31,13 @@
                (str "Bulk: " (yn bulk))
                (str "Attachment: " (yn hasAttachment))])))
 
+(defn classify
+  "Puts an email into a category. Returns a map of :category and :confidence level."
+  [email]
+  (-> (llm/chat rules (blob email) cat-schema) (update-keys keyword)))
 
 (comment
-  ; demo blob against real mail; see postvak.jmap's (comment ...) for the email shape:
-  (require '[postvak.jmap :as jmap])
-  (blob (first (jmap/recent-emails context)))
+  (require '[postvak.jmap :as mail])
+  (def mails (mail/recent-emails mail/context))
+  (map (juxt blob classify) mails)
   )
