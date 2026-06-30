@@ -1,7 +1,7 @@
 (ns postvak.classify
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
-            [postvak.ollama :as llm]))
+            [postvak.llm :as llm]))
 
 (def rules (slurp (io/resource "classifier_rules_v1.txt")))
 
@@ -37,7 +37,7 @@
   (-> (llm/chat rules (blob email) cat-schema) (update-keys keyword)))
 
 (comment
-  (require '[postvak.jmap :as mail])
-  (def mails (mail/recent-emails mail/context))
+  (require 'postvak.jmap)
+  (def mails (postvak.jmap/recent-emails postvak.jmap/context))
   (map (juxt blob classify) mails)
   )
