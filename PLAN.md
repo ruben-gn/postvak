@@ -16,15 +16,15 @@ all state.** This doc is the runner's source of truth; model/eval work lives in
 ## Data model — state lives in Fastmail
 
 **Labels (editable, user-facing):**
-- `AI/<Category>` — the prediction; exactly one per email.
-- `AI/Unsure` — applied iff `confidence = "low"`.
+- `AI_<Category>` — the prediction; exactly one per email.
+- `AI_Unsure` — applied iff `confidence = "low"`.
 
 **Keywords (machine bookkeeping):**
 - `ai_labeler_v<n>` — **gate + version in one**. An email is "processed by the current
   version" iff it carries `ai_labeler_v<n>`. A version bump → old mail lacks the new keyword
   → **full re-run on bump** (accepted trade-off for one keyword instead of two).
 - `ai_category_<cat>` — immutable mirror of the *original* prediction; the **correction
-  signal**. Diffing the editable `AI/<Category>` label against this keyword reveals user
+  signal**. Diffing the editable `AI_<Category>` label against this keyword reveals user
   corrections → future tuning data (e.g. the gemma-retry).
 
 **Dropped**: `ai_labeled` (redundant — the version keyword is the gate).
@@ -39,7 +39,7 @@ notKeyword(ai_labeler_v<n>)`. The per-email write sets `ai_labeler_v<n>` +
 1. `Email/query` — unprocessed mail in scope (`notKeyword:"ai_labeler_v<n>"`).
 2. `Email/get` — fetch features for each.
 3. classify → `{category, confidence}`.
-4. one `Email/set` per email — add `AI/<Category>` (+ `AI/Unsure` if low) + the
+4. one `Email/set` per email — add `AI_<Category>` (+ `AI_Unsure` if low) + the
    `ai_labeler_v<n>` and `ai_category_<cat>` keywords, **together**. If the set fails,
    nothing lands and the email is retried next pass.
 
@@ -64,7 +64,7 @@ Suggest-only.
 
 - **Structured log line per run**: scope, fetched, per-category counts, unsure count,
   errors by type, duration. (Logs are outputs, not state.)
-- **Labels are queryable truth** — counts per category / `AI/Unsure` live on the server.
+- **Labels are queryable truth** — counts per category / `AI_Unsure` live on the server.
 - **Dev**: `tap>` + Portal for live inspection of classifications.
 
 ## Application skeleton (Clojure)
@@ -107,6 +107,6 @@ model-cache volume. (See `~/server/fastmail-classifier/PLAN.md` for the containe
 
 - [x] Keyword scheme: `ai_labeler_v<n>` (gate+version) + `ai_category_<cat>` (mirror); `ai_labeled` dropped.
 - [ ] Verify Fastmail account labels-vs-folders mode before relying on label UI.
-- [ ] `AI/*` mailbox-id resolution + create-if-missing.
+- [ ] `AI_*` mailbox-id resolution + create-if-missing.
 - [ ] Scaffold `deps.edn` + namespace skeleton, jack in from Cursive.
 - [ ] Build `postvak.jmap` first, in the REPL, against real mail (read-only calls first).
