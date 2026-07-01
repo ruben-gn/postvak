@@ -11,7 +11,12 @@ all state.** This doc is the runner's source of truth; model/eval work lives in
   Prompt file `rules_hybrid.txt` (sha256 `cc989182`). Category-only; action axis dropped.
 - **Output contract**: `{"category": "...", "confidence": "high|low"}` — JSON only.
 - **Categories (7)**: `Promo · Newsletter · Purchase · Notices · Work · Personal · Other`.
-- **Inference**: Ollama, CPU-only VPS (bound `127.0.0.1:11434`).
+- **Inference**: **llama.cpp `llama-server`** (OpenAI-compatible), CPU-only VPS (bound
+  `127.0.0.1:11434`). Left Ollama on ethics/licensing grounds — runtime proved
+  quality- and speed-neutral. Build + model are pinned in `~/server/llama-server/`
+  (see its `README.md` for the decision, bake-off numbers, and the GGUF choice).
+- **Model file**: granite-3.1-2b-instruct **Q4_K_M** GGUF (bartowski), pinned by sha256 `774269c8…`
+  (switched from Q6_K 2026-07-01 — favours Personal recall + speed over 3pt category; see `~/server/llama-server/README.md`).
 
 ## Data model — state lives in Fastmail
 
@@ -72,7 +77,9 @@ Suggest-only.
 **Namespaces** (one responsibility each):
 - `postvak.config` — token, endpoints, intervals, scope.
 - `postvak.jmap` — raw JMAP HTTP+JSON: session, `Email/query`, `Email/get`, `Email/set`.
-- `postvak.ollama` — call the model, return raw completion.
+- `postvak.ollama` — call the model, return raw completion. **Now talks to
+  llama-server (`/v1/chat/completions`); rename to `postvak.llm` recommended
+  (classify aliases it `:as llm`). Exact swap in `~/server/llama-server/README.md`.**
 - `postvak.classify` — build the prompt (loads `rules_hybrid.txt`), parse + validate `{category, confidence}`.
 - `postvak.labels` — category → mailbox-id resolution, build the `Email/set` payload.
 - `postvak.worker` — the poll loop (core op); fast + slow lanes.
@@ -96,16 +103,28 @@ Suggest-only.
 - Fastmail **read-write** API token.
   File `~/.fastmail-token`, mounted, uncommitted.
 - JMAP session endpoint `https://api.fastmail.com/jmap/session`, Bearer token.
-- Ollama endpoint `127.0.0.1:11434`.
+- llama-server endpoint `127.0.0.1:11434` (OpenAI-compatible `/v1/chat/completions`).
 
 ## Deployment
 
-Docker on the hub (`~/server` consumes `postvak:latest`). Ollama sibling container +
-model-cache volume. (See `~/server/fastmail-classifier/PLAN.md` for the container caps.)
+Docker on the hub (`~/server` consumes `postvak:latest`). The inference runtime is a
+**standalone `llama-server` container** (image `llama-server:latest`), built + run from
+`~/server/llama-server/` (Dockerfile + `fetch-model.sh` + `run.sh`) on host loopback
+`127.0.0.1:11434` — deliberately **not** on the hub's internal Docker network; postvak
+reaches it as a host service, same as the dev REPL. Model lives in
+`~/server/llama-server/models/`, fetched by hash. (See `~/server/llama-server/README.md`;
+container caps in `~/server/fastmail-classifier/PLAN.md`.)
 
 ## Open / next
 
 - [x] Keyword scheme: `ai_labeler_v<n>` (gate+version) + `ai_category_<cat>` (mirror); `ai_labeled` dropped.
+- [x] Inference runtime: **llama-server** (left Ollama on ethics); standalone in `~/server/llama-server/`.
+- [x] Apply the llama-server HTTP swap; `postvak.ollama` → `postvak.llm` (done, pushed `5e434e0`).
+- [ ] When postvak is containerized on the hub: bridge llama-server's `127.0.0.1`-only publish into
+  the container (host-gateway / `host.docker.internal`) — host loopback only reaches it from the host today.
+- [x] Re-run `rules_hybrid` through llama-server (full quant sweep, `~/server/fastmail-classifier/RESULTS.md`):
+  Q6 82% / Q4 79% category (84% was Ollama-runtime, 2pt noise). **Pinned bartowski Q4_K_M** 2026-07-01 for +22pt
+  Personal recall & speed over the 3pt category edge; revisit with a gemma2:2b retry after correcting live labels.
 - [ ] Verify Fastmail account labels-vs-folders mode before relying on label UI.
 - [ ] `AI_*` mailbox-id resolution + create-if-missing.
 - [ ] Scaffold `deps.edn` + namespace skeleton, jack in from Cursive.
