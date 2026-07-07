@@ -94,6 +94,20 @@
   [context]
   (:emails (fetch-emails context (recent-email-ids context))))
 
+(defn create-mailboxes
+  "Create mailboxes (labels) with the given names.
+   Returns {:created {name -> id} :not-created {name -> set-error}}."
+  [context names]
+  (let [result (-> (jmap-call context
+                              [["Mailbox/set" {"accountId" (:account-id context)
+                                               "create"    (into {} (map (fn [name] [name {"name" name}])) names)}
+                                "0"]])
+                   single-response)
+        created (get result "created")
+        not-created (get result "notCreated")]
+    {:created     (update-vals created #(get  % "id"))
+     :not-created not-created}))
+
 (comment
   (def token (clojure.string/trim (slurp (str (System/getProperty "user.home") "/.fastmail-token"))))
   (def context (connect token))
