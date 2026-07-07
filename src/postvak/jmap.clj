@@ -24,9 +24,13 @@
       json/read-str))
 
 (defn single-response
-  "Dig the payload out of a single-call JMAP envelope."
+  "Dig the payload out of a single-call JMAP envelope.
+   Throws ex-info if the server answered with a method-level error."
   [response]
-  (-> response (get "methodResponses") first second))
+  (let [[method payload] (first (get response "methodResponses"))]
+    (if (= method "error")
+      (throw (ex-info (str "JMAP method error: " (get payload "type")) payload))
+      payload)))
 
 (defn list-mailboxes
   "Fetch all mailboxes for the account; returns the vector of mailbox maps."
@@ -122,5 +126,13 @@
              "hasAttachment"                 false
              "header:List-Id:asText"         "<newsletter.example.com>"
              "header:List-Unsubscribe:asRaw" "<https://example.com/unsub>"})
+
+  ; create missing labels
+  (require '[postvak.labels :as labels])
+  (->> (list-mailboxes context)
+       (map #(get % "name"))
+       labels/missing-labels
+       ;(create-mailboxes context)
+       )
   )
 
