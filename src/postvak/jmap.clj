@@ -109,8 +109,24 @@
                    single-response)
         created (get result "created")
         not-created (get result "notCreated")]
-    {:created     (update-vals created #(get  % "id"))
+    {:created     (update-vals created #(get % "id"))
      :not-created not-created}))
+
+(defn set-labels-and-keywords
+  "Add the given labels (by name) and keywords to an email via Email/set.
+   Returns {:updated [email-id] :not-updated {email-id set-error}}; throws on unknown label name."
+  [context email-id labels keywords]
+  (let [label-ids (map (-> context :mailboxes :by-name) labels)
+        patch (fn [prefix elements] (into {} (map (fn [element] [(str prefix element) true])) elements))]
+    (when (some nil? label-ids)
+      (throw (ex-info "unknown label name" {:labels labels})))
+    (let [result (single-response (jmap-call context [["Email/set"
+                                                       {"accountId" (:account-id context)
+                                                        "update"    {email-id (merge (patch "mailboxIds/" label-ids)
+                                                                                     (patch "keywords/" keywords))}}
+                                                       "0"]]))]
+      {:updated     (vec (keys (get result "updated")))
+       :not-updated (get result "notUpdated")})))
 
 (comment
   (def token (clojure.string/trim (slurp (str (System/getProperty "user.home") "/.fastmail-token"))))
@@ -126,13 +142,5 @@
              "hasAttachment"                 false
              "header:List-Id:asText"         "<newsletter.example.com>"
              "header:List-Unsubscribe:asRaw" "<https://example.com/unsub>"})
-
-  ; create missing labels
-  (require '[postvak.labels :as labels])
-  (->> (list-mailboxes context)
-       (map #(get % "name"))
-       labels/missing-labels
-       ;(create-mailboxes context)
-       )
   )
 
