@@ -63,18 +63,30 @@
               :account-id (get-in session ["primaryAccounts" "urn:ietf:params:jmap:mail"])}]
     (assoc base :mailboxes (-> base list-mailboxes index-mailboxes))))
 
-(defn recent-email-ids
-  "The newest 5 inbox email ids — internal step for recent-emails."
-  [{:keys [account-id mailboxes] :as context}]
+(defn email-ids
+  "The newest 5 email ids matching filter-spec — internal query step."
+  [context filter-spec]
   (-> (jmap-call context
                  [["Email/query"
-                   {"accountId" account-id
-                    "filter"    {"inMailbox" (-> mailboxes :by-role :inbox)}
+                   {"accountId" (:account-id context)
+                    "filter"    filter-spec
                     "sort"      [{"property" "receivedAt" "isAscending" false}]
                     "limit"     5}
                    "0"]])
       single-response
       (get "ids")))
+
+(defn recent-email-ids
+  "The newest 5 inbox email ids — internal step for recent-emails."
+  [{:keys [mailboxes] :as context}]
+  (email-ids context {"inMailbox" (-> mailboxes :by-role :inbox)}))
+
+(defn unprocessed-email-ids
+  "The newest 5 inbox email ids that do not have the keyword 'processed-keyword'"
+  [{:keys [mailboxes] :as context} processed-keyword]
+  (email-ids context {"operator"   "AND"
+                      "conditions" [{"inMailbox" (-> mailboxes :by-role :inbox)}
+                                    {"notKeyword" processed-keyword}]}))
 
 (defn fetch-emails
   "Fetch full details for the given email ids; returns {:emails [...] :not-found [...]}.
@@ -132,6 +144,7 @@
   (def token (clojure.string/trim (slurp (str (System/getProperty "user.home") "/.fastmail-token"))))
   (def context (connect token))
   (recent-emails context)
+  (unprocessed-email-ids context postvak.labels/labeler-keyword)
 
   ; shape of an email (fetch-emails output):
   (def mail {"id"                            "example-email-id"
