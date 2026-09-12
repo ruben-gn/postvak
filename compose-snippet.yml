@@ -1,0 +1,18 @@
+# Not applied anywhere. Paste this service block into ~/server/docker-compose.yml
+# when postvak is ready to deploy — that step is deliberately not part of this build.
+postvak:
+  build: ../postvak
+  restart: unless-stopped
+  environment:
+    - LLM_BASE_URL=https://openrouter.ai/api/v1
+    - LLM_MODEL=anthropic/claude-opus-5
+    - POLL_INTERVAL_MS=300000
+    - BATCH_SIZE=20
+    - DRY_RUN=true
+  volumes:
+    - ~/.fastmail-token:/root/.fastmail-token:ro
+    - ~/.openrouter-token:/root/.openrouter-token:ro
+  # Only needed if LLM_BASE_URL ever points back at host-loopback llama-server
+  # (127.0.0.1:11434), which a container can't reach as "localhost":
+  # extra_hosts:
+  #   - "host.docker.internal:host-gateway"
