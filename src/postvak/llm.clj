@@ -1,14 +1,17 @@
 (ns postvak.llm
-  "Structured chat with a local llama-server model."
+  "Structured chat with an OpenAI-compatible endpoint (local llama-server or OpenRouter)."
   (:require [clj-http.client :as http]
             [clojure.data.json :as json]))
 
 (defn chat
-  "Ask the model `input` under `system` instruction, answers with a map constrained to `schema`."
-  [instructions input schema]
-  (-> (http/post "http://localhost:11434/v1/chat/completions"
-                 {:content-type :json
-                  :body         (json/write-str {"messages"        [{"role"    "system"
+  "Ask `llm-config` ({:base-url :api-key :model}) to answer `input` under `instructions`,
+  constrained to `schema`. `api-key` may be nil (local llama-server needs none)."
+  [{:keys [base-url api-key model]} instructions input schema]
+  (-> (http/post (str base-url "/chat/completions")
+                 {:oauth-token  api-key
+                  :content-type :json
+                  :body         (json/write-str {"model"           model
+                                                 "messages"        [{"role"    "system"
                                                                      "content" instructions}
                                                                     {"role"    "user"
                                                                      "content" input}]
@@ -26,10 +29,11 @@
 
 
 (comment
+  (def llm-config {:base-url "http://localhost:11434/v1" :api-key nil :model "granite-4.1-3b"})
   (def schema {"type"       "object"
                "required"   ["answer"]
                "properties" {"answer" {"type" "string"}}})
 
-  (chat "Be brief but complete. Answer only in pirate" "Who is the best character from the tv-show friends?" schema)
+  (chat llm-config "Be brief but complete. Answer only in pirate" "Who is the best character from the tv-show friends?" schema)
   ;; {"answer" "Ross Geller, the eternal optimist and the one true Gellar, is the best character from Friends, arr matey!"}
   )
