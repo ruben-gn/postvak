@@ -66,3 +66,14 @@ these together — this file exists so nothing gets silently baked in.
     `compose-snippet.yml` are committed and the image builds/smoke-tests locally.
     `~/server/docker-compose.yml` is untouched and `deploy.sh` was not run —
     deployment stays a separate, later decision.
+17. **`llm/chat` max_tokens raised 512 → 1536** (2026-09-12, after the eval grid) —
+    extended-thinking models (Opus 5, gpt-oss-120b confirmed) can spend hundreds of
+    tokens on hidden reasoning before the JSON answer, exhausting a 512 budget and
+    returning `content: null`. `worker/classify-one!`'s existing try/catch would
+    treat that as a transient error and retry rather than crash the pass — correct
+    per PLAN's error policy, but if a chosen production model *always* runs out of
+    budget, the affected emails would retry forever without ever succeeding. Raised
+    the ceiling as a safety margin; not yet an issue with any model actually chosen
+    for production. Also not in PLAN.md's cost model, which assumed ~20 output
+    tokens/call — reasoning tokens are billed as output. See RESULTS.md's
+    2026-09-12 section for the numbers this surfaced from.

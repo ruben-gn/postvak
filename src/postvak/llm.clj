@@ -20,7 +20,7 @@
                                                                                    "schema" schema}}
                                                  "stream"          false
                                                  "temperature"     0
-                                                 "max_tokens"      512
+                                                 "max_tokens"      1536
                                                  })})
       :body
       json/read-str
