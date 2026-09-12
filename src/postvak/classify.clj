@@ -28,8 +28,7 @@
               [(str "From: " sender " <" domain ">")
                (str "Subject: " subject)
                (str "Preview: " preview)
-               (str "Bulk: " (yn bulk))
-               (str "Attachment: " (yn hasAttachment))])))
+               (str "Bulk: " (yn bulk) "    Attachment: " (yn hasAttachment))])))
 
 (defn classify
   "Puts an email into a category, via `llm-config`. Returns a map of :category and :confidence level."
