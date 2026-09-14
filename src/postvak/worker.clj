@@ -5,7 +5,7 @@
             [postvak.labels :as labels]))
 
 (defn bootstrap-labels!
-  "Create any missing AI_* mailboxes, then return context with mailboxes refreshed."
+  "Create any missing category mailboxes, then return context with mailboxes refreshed."
   [context]
   (let [missing (labels/missing-labels (-> context :mailboxes :by-name keys))]
     (when (seq missing)

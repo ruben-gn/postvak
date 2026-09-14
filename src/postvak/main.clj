@@ -1,5 +1,5 @@
 (ns postvak.main
-  "Entry point: wire config, bootstrap AI_* labels, run the poll loop until stopped."
+  "Entry point: wire config, bootstrap the category labels, run the poll loop until stopped."
   (:require [postvak.config :as config]
             [postvak.jmap :as jmap]
             [postvak.worker :as worker])

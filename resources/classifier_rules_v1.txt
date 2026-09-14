@@ -22,7 +22,7 @@ Categories:
   updates, tickets, paid bookings and reservations, gift cards, subscription and
   utility statements, and follow-ups tied to a specific order.
 
-- Notices — an organization telling you about your account, your file, or an
+- Notice — an organization telling you about your account, your file, or an
   arrangement between you and them, produced by their systems or processes:
   government mail, sign-in codes, sign-in and breach alerts, account and profile
   changes, portal activation and onboarding mail, changes to terms, policy,
@@ -52,12 +52,12 @@ Categories:
 
 Boundary rules — use only when two categories are both defensible:
 
-- Personal vs Purchase/Notices. The deciding question is who composed the words
+- Personal vs Purchase/Notice. The deciding question is who composed the words
   and what they are about — not the topic, and not whether a name is signed at
   the bottom. Prose written for your specific case is Personal even when the case
   is a return, a repair, a quote or a claim. Template-generated transaction
   status (ordered, paid, shipped, delivered, refunded, booked) is Purchase, and a
-  service desk's answer about a fault, an outage or your account is Notices,
+  service desk's answer about a fault, an outage or your account is Notice,
   however friendly the tone and whoever signs it.
 
 - Work vs Personal. A person writing to you about your job, a vacancy, or your
@@ -68,15 +68,15 @@ Boundary rules — use only when two categories are both defensible:
   group's members, not organizing *for* them: Promo, even when it names your
   group.
 
-- Purchase vs Notices. Purchase requires money — something bought, booked and
+- Purchase vs Notice. Purchase requires money — something bought, booked and
   paid for, invoiced or charged. An appointment or visit you scheduled but did
-  not pay for is Notices.
+  not pay for is Notice.
 
 - Purchase vs Promo. A follow-up about a specific order is Purchase; a request to
   review, rate or survey your experience is Promo.
 
-- Notices vs Promo. A message about a change to a service you already use (price,
-  terms, conditions, availability) is Notices even when it advertises alongside.
+- Notice vs Promo. A message about a change to a service you already use (price,
+  terms, conditions, availability) is Notice even when it advertises alongside.
 
 - Newsletter vs Promo. One sender does both: content to read is Newsletter, a
   push to buy, book or register is Promo.

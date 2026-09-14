@@ -9,7 +9,7 @@
   {"type"       "object"
    "required"   ["category" "confidence"]
    "properties" {"category"   {"type" "string"
-                               "enum" ["Promo" "Newsletter" "Purchase" "Notices" "Work" "Personal" "Other"]}
+                               "enum" ["Promo" "Newsletter" "Purchase" "Notice" "Work" "Personal" "Other"]}
                  "confidence" {"type" "string" "enum" ["high" "low"]}}})
 
 (defn yn [p] (if p "yes" "no"))
