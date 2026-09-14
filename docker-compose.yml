@@ -1,0 +1,5 @@
+# Builds and tags the image only; running happens via the hub compose in ~/server.
+services:
+  postvak:
+    build: .
+    image: postvak:latest
