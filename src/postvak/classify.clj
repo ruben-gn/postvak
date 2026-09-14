@@ -9,7 +9,7 @@
   {"type"       "object"
    "required"   ["category" "confidence"]
    "properties" {"category"   {"type" "string"
-                               "enum" ["Promo" "Newsletter" "Purchase" "Notices" "Work" "Personal" "Other"]}
+                               "enum" ["Promo" "Newsletter" "Purchase" "Notice" "Work" "Personal" "Other"]}
                  "confidence" {"type" "string" "enum" ["high" "low"]}}})
 
 (defn yn [p] (if p "yes" "no"))
@@ -28,16 +28,16 @@
               [(str "From: " sender " <" domain ">")
                (str "Subject: " subject)
                (str "Preview: " preview)
-               (str "Bulk: " (yn bulk))
-               (str "Attachment: " (yn hasAttachment))])))
+               (str "Bulk: " (yn bulk) "    Attachment: " (yn hasAttachment))])))
 
 (defn classify
-  "Puts an email into a category. Returns a map of :category and :confidence level."
-  [email]
-  (-> (llm/chat rules (blob email) cat-schema) (update-keys keyword)))
+  "Puts an email into a category, via `llm-config`. Returns a map of :category and :confidence level."
+  [llm-config email]
+  (-> (llm/chat llm-config rules (blob email) cat-schema) (update-keys keyword)))
 
 (comment
-  (require 'postvak.jmap)
+  (require 'postvak.jmap 'postvak.config)
+  (def llm-config (:llm (postvak.config/load-config)))
   (def mails (postvak.jmap/recent-emails postvak.jmap/context))
-  (map (juxt blob classify) mails)
+  (map (juxt blob (partial classify llm-config)) mails)
   )

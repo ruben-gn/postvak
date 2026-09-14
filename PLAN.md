@@ -11,7 +11,7 @@ all state.** This doc is the runner's source of truth; model/eval work lives in
   ~8s/email (re-pinned 2026-07-03 from `granite3.1-dense:2b`, 79%/43% — better on both axes).
   Prompt file `rules_hybrid.txt` (sha256 `cc989182`). Category-only; action axis dropped.
 - **Output contract**: `{"category": "...", "confidence": "high|low"}` — JSON only.
-- **Categories (7)**: `Promo · Newsletter · Purchase · Notices · Work · Personal · Other`.
+- **Categories (7)**: `Promo · Newsletter · Purchase · Notice · Work · Personal · Other`.
 - **Inference**: **llama.cpp `llama-server`** (OpenAI-compatible), CPU-only VPS (bound
   `127.0.0.1:11434`). Left Ollama on ethics/licensing grounds — runtime proved
   quality- and speed-neutral. Build + model are pinned in `~/server/llama-server/`
@@ -23,15 +23,15 @@ all state.** This doc is the runner's source of truth; model/eval work lives in
 ## Data model — state lives in Fastmail
 
 **Labels (editable, user-facing):**
-- `AI_<Category>` — the prediction; exactly one per email.
-- `AI_Unsure` — applied iff `confidence = "low"`.
+- `<Category>` — the prediction; exactly one per email.
+- `Unsure` — applied iff `confidence = "low"`.
 
 **Keywords (machine bookkeeping):**
 - `ai_labeler_v<n>` — **gate + version in one**. An email is "processed by the current
   version" iff it carries `ai_labeler_v<n>`. A version bump → old mail lacks the new keyword
   → **full re-run on bump** (accepted trade-off for one keyword instead of two).
 - `ai_category_<cat>` — immutable mirror of the *original* prediction; the **correction
-  signal**. Diffing the editable `AI_<Category>` label against this keyword reveals user
+  signal**. Diffing the editable `<Category>` label against this keyword reveals user
   corrections → future tuning data (e.g. the gemma-retry).
 
 **Dropped**: `ai_labeled` (redundant — the version keyword is the gate).
@@ -46,7 +46,7 @@ notKeyword(ai_labeler_v<n>)`. The per-email write sets `ai_labeler_v<n>` +
 1. `Email/query` — unprocessed mail in scope (`notKeyword:"ai_labeler_v<n>"`).
 2. `Email/get` — fetch features for each.
 3. classify → `{category, confidence}`.
-4. one `Email/set` per email — add `AI_<Category>` (+ `AI_Unsure` if low) + the
+4. one `Email/set` per email — add `<Category>` (+ `Unsure` if low) + the
    `ai_labeler_v<n>` and `ai_category_<cat>` keywords, **together**. If the set fails,
    nothing lands and the email is retried next pass.
 
@@ -71,7 +71,7 @@ Suggest-only.
 
 - **Structured log line per run**: scope, fetched, per-category counts, unsure count,
   errors by type, duration. (Logs are outputs, not state.)
-- **Labels are queryable truth** — counts per category / `AI_Unsure` live on the server.
+- **Labels are queryable truth** — counts per category / `Unsure` live on the server.
 - **Dev**: `tap>` + Portal for live inspection of classifications.
 
 ## Application skeleton (Clojure)
@@ -177,6 +177,6 @@ config/secrets. **If local wins**: prompt-tune Work precision (33%), nothing cha
 - [x] Verify Fastmail account labels-vs-folders mode: **labels** (confirmed live 2026-07-02 via `Mailbox/set` test).
 - [ ] OpenRouter account setup: ZDR/no-training enforcement + provider allowlist +
   one-time $10 unlock — **before any request**; then run the eval ladder above.
-- [ ] `AI_*` mailbox-id resolution + create-if-missing.
+- [ ] Category mailbox-id resolution + create-if-missing.
 - [ ] Scaffold `deps.edn` + namespace skeleton, jack in from Cursive.
 - [ ] Build `postvak.jmap` first, in the REPL, against real mail (read-only calls first).

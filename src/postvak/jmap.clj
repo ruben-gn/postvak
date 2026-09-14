@@ -64,29 +64,34 @@
     (assoc base :mailboxes (-> base list-mailboxes index-mailboxes))))
 
 (defn email-ids
-  "The newest 5 email ids matching filter-spec — internal query step."
-  [context filter-spec]
+  "Up to `limit` email ids matching filter-spec, starting at `position` in the sort
+  order — internal query step."
+  [context filter-spec limit position]
   (-> (jmap-call context
                  [["Email/query"
                    {"accountId" (:account-id context)
                     "filter"    filter-spec
                     "sort"      [{"property" "receivedAt" "isAscending" false}]
-                    "limit"     5}
+                    "limit"     limit
+                    "position"  position}
                    "0"]])
       single-response
       (get "ids")))
 
 (defn recent-email-ids
-  "The newest 5 inbox email ids — internal step for recent-emails."
-  [{:keys [mailboxes] :as context}]
-  (email-ids context {"inMailbox" (-> mailboxes :by-role :inbox)}))
+  "The newest `limit` inbox email ids — internal step for recent-emails."
+  [{:keys [mailboxes] :as context} limit]
+  (email-ids context {"inMailbox" (-> mailboxes :by-role :inbox)} limit 0))
 
 (defn unprocessed-email-ids
-  "The newest 5 inbox email ids that do not have the keyword 'processed-keyword'"
-  [{:keys [mailboxes] :as context} processed-keyword]
+  "Up to `limit` inbox email ids lacking `processed-keyword` and received at/after
+  `since` (an ISO-8601 instant string), from `position` in the queue."
+  [{:keys [mailboxes] :as context} processed-keyword limit position since]
   (email-ids context {"operator"   "AND"
                       "conditions" [{"inMailbox" (-> mailboxes :by-role :inbox)}
-                                    {"notKeyword" processed-keyword}]}))
+                                    {"notKeyword" processed-keyword}
+                                    {"after" since}]}
+             limit position))
 
 (defn fetch-emails
   "Fetch full details for the given email ids; returns {:emails [...] :not-found [...]}.
@@ -108,7 +113,7 @@
 (defn recent-emails
   "The latest 5 inbox emails, with full details (a vector of email maps)."
   [context]
-  (:emails (fetch-emails context (recent-email-ids context))))
+  (:emails (fetch-emails context (recent-email-ids context 5))))
 
 (defn create-mailboxes
   "Create mailboxes (labels) with the given names.
@@ -144,7 +149,7 @@
   (def token (clojure.string/trim (slurp (str (System/getProperty "user.home") "/.fastmail-token"))))
   (def context (connect token))
   (recent-emails context)
-  (unprocessed-email-ids context postvak.labels/labeler-keyword)
+  (unprocessed-email-ids context postvak.labels/labeler-keyword 20 0 "2025-01-01T00:00:00Z")
 
   ; shape of an email (fetch-emails output):
   (def mail {"id"                            "example-email-id"
