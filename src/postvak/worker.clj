@@ -33,7 +33,7 @@
         (when-not dry-run?
           (jmap/set-labels-and-keywords context id
                                         (labels/labels-for category unsure?)
-                                        (labels/keywords-for category)))
+                                        (labels/keywords-for category (:model llm))))
         {:id id :category category :unsure? unsure?})
       (catch Exception e
         (if (permanent-error? e)
@@ -43,11 +43,11 @@
               {:id id :error true}))))))
 
 (defn run-pass!
-  "One pass: pull up to `batch-size` unprocessed inbox emails, classify+write each.
-  Logs a structured summary line and returns it."
-  [context {:keys [batch-size] :as opts}]
+  "One pass: pull up to `batch-size` unprocessed inbox emails received since
+  `backlog-since`, classify+write each. Logs a structured summary line and returns it."
+  [context {:keys [batch-size backlog-since] :as opts}]
   (let [started (System/currentTimeMillis)
-        ids     (jmap/unprocessed-email-ids context labels/labeler-keyword batch-size 0)
+        ids     (jmap/unprocessed-email-ids context labels/labeler-keyword batch-size 0 backlog-since)
         {:keys [emails not-found]} (jmap/fetch-emails context ids)
         results (mapv (partial classify-one! context opts) emails)
         summary {:fetched     (count emails)

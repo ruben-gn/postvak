@@ -25,7 +25,14 @@
   [category]
   (str "ai_category_" (str/lower-case category)))
 
+(defn model-keyword
+  "Keyword recording which model produced a label. Replaces `/` and `.` since
+  JMAP keywords sit as a single path segment in the Email/set patch (`keywords/<kw>`)
+  and a raw `/` would be read as a path separator."
+  [model-id]
+  (str "ai_model_" (str/replace model-id #"[/.]" "-")))
+
 (defn keywords-for
-  "Returns the vector of keywords for the category."
-  [category]
-  [(category-keyword category) labeler-keyword])
+  "Returns the vector of keywords for the category and producing model."
+  [category model-id]
+  [(category-keyword category) labeler-keyword (model-keyword model-id)])

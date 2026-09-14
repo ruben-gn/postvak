@@ -84,11 +84,13 @@
   (email-ids context {"inMailbox" (-> mailboxes :by-role :inbox)} limit 0))
 
 (defn unprocessed-email-ids
-  "Up to `limit` inbox email ids lacking `processed-keyword`, from `position` in the queue."
-  [{:keys [mailboxes] :as context} processed-keyword limit position]
+  "Up to `limit` inbox email ids lacking `processed-keyword` and received at/after
+  `since` (an ISO-8601 instant string), from `position` in the queue."
+  [{:keys [mailboxes] :as context} processed-keyword limit position since]
   (email-ids context {"operator"   "AND"
                       "conditions" [{"inMailbox" (-> mailboxes :by-role :inbox)}
-                                    {"notKeyword" processed-keyword}]}
+                                    {"notKeyword" processed-keyword}
+                                    {"after" since}]}
              limit position))
 
 (defn fetch-emails
@@ -147,7 +149,7 @@
   (def token (clojure.string/trim (slurp (str (System/getProperty "user.home") "/.fastmail-token"))))
   (def context (connect token))
   (recent-emails context)
-  (unprocessed-email-ids context postvak.labels/labeler-keyword 20 0)
+  (unprocessed-email-ids context postvak.labels/labeler-keyword 20 0 "2025-01-01T00:00:00Z")
 
   ; shape of an email (fetch-emails output):
   (def mail {"id"                            "example-email-id"
