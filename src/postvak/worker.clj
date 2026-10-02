@@ -33,7 +33,7 @@
         (when-not dry-run?
           (jmap/set-labels-and-keywords context id
                                         (labels/labels-for category unsure?)
-                                        (labels/keywords-for category (:model llm))))
+                                        (labels/keywords-for category unsure? (:model llm))))
         {:id id :category category :unsure? unsure?})
       (catch Exception e
         (if (permanent-error? e)

@@ -30,7 +30,13 @@
   [model-id]
   (str "ai_model_" (str/replace model-id #"[/.]" "-")))
 
+(def unsure-keyword
+  "Immutable mirror of the Unsure label: once the user removes the label, this still
+  says the model was unsure, so an unchanged category reads as a confirmation."
+  "ai_unsure")
+
 (defn keywords-for
-  "Returns the vector of keywords for the category and producing model."
-  [category model-id]
-  [(category-keyword category) labeler-keyword (model-keyword model-id)])
+  "Returns the vector of keywords for the category, certainty and producing model."
+  [category unsure? model-id]
+  (cond-> [(category-keyword category) labeler-keyword (model-keyword model-id)]
+    unsure? (conj unsure-keyword)))

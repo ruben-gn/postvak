@@ -41,6 +41,10 @@ categories (2026-09-14 → 10-02). Details in `eval/RESULTS.md`.
   signal**. Diffing the editable `<Category>` label against this keyword reveals user
   corrections → future tuning data (e.g. the gemma-retry).
 
+- `ai_unsure` — immutable mirror of the `Unsure` label (added 2026-10-02). Lets review
+  read back: keyword + label still on = unreviewed; label removed, category unchanged =
+  **confirmed**; category label ≠ `ai_category_<cat>` = corrected.
+
 **Dropped**: `ai_labeled` (redundant — the version keyword is the gate).
 
 **Category-set change ≠ version bump.** Writes are additive, so a bump alone would stack
