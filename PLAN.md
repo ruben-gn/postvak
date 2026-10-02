@@ -1,24 +1,31 @@
 # Postvak — Runner Design (PLAN)
 
-Stateless Clojure service that classifies Fastmail email with a small local LLM
+Stateless Clojure service that classifies Fastmail email with an LLM (cloud, ZDR)
 and writes category labels back via JMAP. **No local database — Fastmail holds
 all state.** This doc is the runner's source of truth; model/eval work lives in
-`~/server/fastmail-classifier/` (`PLAN.md`, `RESULTS.md`, `rules_hybrid.txt`).
+`eval/` (`PLAN.md`, `RESULTS.md`, the harness scripts and gold sets).
 
-## Locked inputs (from the model bake-off)
+## Locked inputs (current production, 2026-10-02)
 
-- **Model**: `granite-4.1-3b`, `RULES_HYBRID` 0-shot — 81% category / 57% Personal recall,
-  ~8s/email (re-pinned 2026-07-03 from `granite3.1-dense:2b`, 79%/43% — better on both axes).
-  Prompt file `rules_hybrid.txt` (sha256 `cc989182`). Category-only; action axis dropped.
-- **Output contract**: `{"category": "...", "confidence": "high|low"}` — JSON only.
-- **Categories (6, v2 since 2026-10-02)**: `Feed · Purchase · Notice · Work · Personal · Other`. Feed = Promo + Newsletter + broadcast notices; Notice narrowed to "about you, may need action". Prompt `resources/classifier_rules_v2.txt`.
-- **Inference**: **llama.cpp `llama-server`** (OpenAI-compatible), CPU-only VPS (bound
-  `127.0.0.1:11434`). Left Ollama on ethics/licensing grounds — runtime proved
-  quality- and speed-neutral. Build + model are pinned in `~/server/llama-server/`
-  (see its `README.md` for the decision, bake-off numbers, and the GGUF choice).
-- **Model file**: ibm-granite_granite-4.1-3b **Q4_K_M** GGUF (bartowski), pinned by sha256 `d5c3d3d2…`
-  (switched from granite-3.1-2b Q4_K_M 2026-07-03 — beats it on category and Personal recall
-  at the same speed; see `~/server/llama-server/README.md`).
+- **Model**: TypeSafe **Jev 1.13** (`typesafe/jev-1.13`) via OpenRouter's **decisions API**
+  (`POST /api/alpha/decisions`). The rules prompt is sent as one Choice question in
+  *criteria mode*: each category block becomes that option's criteria, intro + boundary
+  rules the instructions (`classify/criteria-question`). Jev returns a float confidence;
+  **< 0.6 → `"low"`** (→ `Unsure`). Eval set (v2): 96.6%, ~$0.00006/email, sub-second.
+- **Switch back**: `LLM_BACKEND=chat` → `google/gemini-3.1-flash-lite` on `/api/v1/chat/completions`
+  with a strict JSON schema (v2 eval set: 94.8%). Same prompt file, same output contract.
+- **ZDR**: every request carries `provider: {zdr: true, data_collection: deny}`; OpenRouter
+  refuses to route to a retaining provider (verified 2026-10-02 on the decisions endpoint).
+- **Output contract**: `{"category": "...", "confidence": "high|low"}`.
+- **Categories (6, v2 since 2026-10-02)**: `Feed · Purchase · Notice · Work · Personal · Other`.
+  Feed = Promo + Newsletter + broadcast notices (terms updates, welcome series); Notice
+  narrowed to mail about you or asking you to act. Prompt `resources/classifier_rules_v2.txt`.
+  Why: see `eval/RESULTS.md` § "Backlog comparison and v2 categories".
+- **Input**: the blob from `classify/blob` — from, domain, subject, preview, bulk, attachment.
+  No body.
+
+History: local granite on llama-server (to 2026-09), Gemini flash-lite on v1's seven
+categories (2026-09-14 → 10-02). Details in `eval/RESULTS.md`.
 
 ## Data model — state lives in Fastmail
 
@@ -35,6 +42,13 @@ all state.** This doc is the runner's source of truth; model/eval work lives in
   corrections → future tuning data (e.g. the gemma-retry).
 
 **Dropped**: `ai_labeled` (redundant — the version keyword is the gate).
+
+**Category-set change ≠ version bump.** Writes are additive, so a bump alone would stack
+the new label next to the old one. The v1 → v2 switch instead strips the v1 labels and
+`ai_category_*` / `ai_model_*` / `ai_labeler_v1` keywords from the inbox
+(`eval/strip_v1_labels.py`), so the unchanged `ai_labeler_v1` gate re-queues everything.
+No user corrections existed to lose (checked: 0 label≠keyword diffs in the inbox).
+Model provenance: `ai_model_<model-id>` keyword per email.
 
 **Consequence**: the work-queue query is the simple `inMailbox(scope) AND
 notKeyword(ai_labeler_v<n>)`. The per-email write sets `ai_labeler_v<n>` +
@@ -107,17 +121,17 @@ Suggest-only.
 - Fastmail **read-write** API token.
   File `~/.fastmail-token`, mounted, uncommitted.
 - JMAP session endpoint `https://api.fastmail.com/jmap/session`, Bearer token.
-- llama-server endpoint `127.0.0.1:11434` (OpenAI-compatible `/v1/chat/completions`).
+- OpenRouter token: `~/.openrouter-token` (or `OPENROUTER_TOKEN`), mounted, uncommitted.
+- Env: `LLM_BACKEND` (`decisions` | `chat`), `LLM_MODEL`, `LLM_BASE_URL` override the backend
+  defaults in `config.clj`; `BATCH_SIZE` (10), `POLL_INTERVAL_MS` (30000), `BACKLOG_SINCE`
+  (2025-01-01), `DRY_RUN` (true unless `"false"`).
 
 ## Deployment
 
-Docker on the hub (`~/server` consumes `postvak:latest`). The inference runtime is a
-**standalone `llama-server` container** (image `llama-server:latest`), built + run from
-`~/server/llama-server/` (Dockerfile + `fetch-model.sh` + `run.sh`) on host loopback
-`127.0.0.1:11434` — deliberately **not** on the hub's internal Docker network; postvak
-reaches it as a host service, same as the dev REPL. Model lives in
-`~/server/llama-server/models/`, fetched by hash. (See `~/server/llama-server/README.md`;
-container caps in `~/server/fastmail-classifier/PLAN.md`.)
+Docker on the hub: `docker build -t postvak:latest .` here, then
+`cd ~/server && docker compose up -d postvak`. The compose service sets `DRY_RUN=false`
+and mounts the token files. Inference is OpenRouter; the old standalone llama-server
+(`~/server/llama-server/`) is no longer in the production path.
 
 ## Cloud vs self-host — decided 2026-07-03: eval on cloud, decide on evidence
 
@@ -161,6 +175,8 @@ adopt `response_format` JSON schema over prompt-begged JSON; Gemini key joins
 config/secrets. **If local wins**: prompt-tune Work precision (33%), nothing changes.
 
 ## Open / next
+
+(Runner built and live; the checklist below is the original build log, kept for history.)
 
 - [x] Keyword scheme: `ai_labeler_v<n>` (gate+version) + `ai_category_<cat>` (mirror); `ai_labeled` dropped.
 - [x] Inference runtime: **llama-server** (left Ollama on ethics); standalone in `~/server/llama-server/`.

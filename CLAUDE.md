@@ -1,6 +1,6 @@
 # Postvak — local LLM email classifier (Clojure)
 
-Classifies Fastmail email via JMAP using a local LLM. Model is locked in; now building the runner.
+Classifies Fastmail email via JMAP using a cloud LLM (Jev 1.13 via OpenRouter, ZDR). Runner is live; see PLAN.md.
 
 ## How we work on this project
 
