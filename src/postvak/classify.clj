@@ -3,13 +3,13 @@
             [clojure.string :as str]
             [postvak.llm :as llm]))
 
-(def rules (slurp (io/resource "classifier_rules_v1.txt")))
+(def rules (slurp (io/resource "classifier_rules_v2.txt")))
 
 (def cat-schema
   {"type"       "object"
    "required"   ["category" "confidence"]
    "properties" {"category"   {"type" "string"
-                               "enum" ["Promo" "Newsletter" "Purchase" "Notice" "Work" "Personal" "Other"]}
+                               "enum" ["Feed" "Purchase" "Notice" "Work" "Personal" "Other"]}
                  "confidence" {"type" "string" "enum" ["high" "low"]}}})
 
 (defn criteria-question

@@ -11,7 +11,7 @@ all state.** This doc is the runner's source of truth; model/eval work lives in
   ~8s/email (re-pinned 2026-07-03 from `granite3.1-dense:2b`, 79%/43% — better on both axes).
   Prompt file `rules_hybrid.txt` (sha256 `cc989182`). Category-only; action axis dropped.
 - **Output contract**: `{"category": "...", "confidence": "high|low"}` — JSON only.
-- **Categories (7)**: `Promo · Newsletter · Purchase · Notice · Work · Personal · Other`.
+- **Categories (6, v2 since 2026-10-02)**: `Feed · Purchase · Notice · Work · Personal · Other`. Feed = Promo + Newsletter + broadcast notices; Notice narrowed to "about you, may need action". Prompt `resources/classifier_rules_v2.txt`.
 - **Inference**: **llama.cpp `llama-server`** (OpenAI-compatible), CPU-only VPS (bound
   `127.0.0.1:11434`). Left Ollama on ethics/licensing grounds — runtime proved
   quality- and speed-neutral. Build + model are pinned in `~/server/llama-server/`
