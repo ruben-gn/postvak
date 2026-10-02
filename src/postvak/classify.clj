@@ -12,6 +12,28 @@
                                "enum" ["Promo" "Newsletter" "Purchase" "Notice" "Work" "Personal" "Other"]}
                  "confidence" {"type" "string" "enum" ["high" "low"]}}})
 
+(defn criteria-question
+  "Turn `rules` into a decisions Choice: each category block becomes that option's criteria,
+  the intro plus boundary rules become the instructions. Mirrors eval `--mode criteria`."
+  [rules]
+  (let [[head more]     (str/split rules #"Categories:" 2)
+        [cats boundary] (str/split more #"Boundary rules" 2)
+        criteria        (into {} (for [block (str/split (str/trim cats) #"\n(?=- \w+ — )")
+                                       :let [[_ name desc] (re-matches #"(?s)- (\w+) — (.*)" block)]]
+                                   [name (str/join " " (str/split (str/trim desc) #"\s+"))]))
+        intro           (->> (str/split-lines (str/trim head))
+                             (remove #(str/starts-with? % "Reply with JSON"))
+                             (str/join "\n"))]
+    (assert (= (set (keys criteria)) (set (get-in cat-schema ["properties" "category" "enum"]))))
+    {"category" {"type"         "choice"
+                 "instructions" (str/trim (str intro "\n\nBoundary rules" boundary))
+                 "criteria"     criteria}}))
+
+(def category-question (criteria-question rules))
+
+;; Below this Jev confidence the email is labelled unsure. On the eval set it flags 4/5 misses, 3/111 hits.
+(def min-confidence 0.6)
+
 (defn yn [p] (if p "yes" "no"))
 
 (defn blob
@@ -33,7 +55,12 @@
 (defn classify
   "Puts an email into a category, via `llm-config`. Returns a map of :category and :confidence level."
   [llm-config email]
-  (-> (llm/chat llm-config rules (blob email) cat-schema) (update-keys keyword)))
+  (case (:backend llm-config)
+    :chat      (-> (llm/chat llm-config rules (blob email) cat-schema) (update-keys keyword))
+    :decisions (let [{:strs [choice confidence]} (get (llm/decide llm-config (blob email) category-question)
+                                                      "category")]
+                 {:category   choice
+                  :confidence (if (< confidence min-confidence) "low" "high")})))
 
 (comment
   (require 'postvak.jmap 'postvak.config)

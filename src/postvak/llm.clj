@@ -1,5 +1,6 @@
 (ns postvak.llm
-  "Structured chat with an OpenAI-compatible endpoint (local llama-server or OpenRouter)."
+  "Structured chat with an OpenAI-compatible endpoint (local llama-server or OpenRouter),
+  or typed decisions via OpenRouter's decisions API."
   (:require [clj-http.client :as http]
             [clojure.data.json :as json]))
 
@@ -26,6 +27,21 @@
       json/read-str
       (get-in ["choices" 0 "message" "content"])
       json/read-str))
+
+(defn decide
+  "Ask a decisions model (e.g. Jev) the typed `questions` about `state`. Returns the answers map,
+  keyed by question name. ZDR is enforced: OpenRouter refuses to route to a retaining provider."
+  [{:keys [base-url api-key model]} state questions]
+  (-> (http/post (str base-url "/decisions")
+                 {:oauth-token  api-key
+                  :content-type :json
+                  :body         (json/write-str {"model"     model
+                                                 "state"     state
+                                                 "questions" questions
+                                                 "provider"  {"zdr" true "data_collection" "deny"}})})
+      :body
+      json/read-str
+      (get "answers")))
 
 
 (comment
