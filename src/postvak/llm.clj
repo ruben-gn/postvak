@@ -22,6 +22,7 @@
                                                  "stream"          false
                                                  "temperature"     0
                                                  "max_tokens"      1536
+                                                 "provider"        {"zdr" true "data_collection" "deny"}
                                                  })})
       :body
       json/read-str
