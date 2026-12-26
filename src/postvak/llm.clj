@@ -9,7 +9,9 @@
   constrained to `schema`. `api-key` may be nil (local llama-server needs none)."
   [{:keys [base-url api-key model]} instructions input schema]
   (-> (http/post (str base-url "/chat/completions")
-                 {:oauth-token  api-key
+                 {:connection-timeout 10000
+                  :socket-timeout 60000
+                  :oauth-token  api-key
                   :content-type :json
                   :body         (json/write-str {"model"           model
                                                  "messages"        [{"role"    "system"
@@ -34,7 +36,9 @@
   keyed by question name. ZDR is enforced: OpenRouter refuses to route to a retaining provider."
   [{:keys [base-url api-key model]} state questions]
   (-> (http/post (str base-url "/decisions")
-                 {:oauth-token  api-key
+                 {:connection-timeout 10000
+                  :socket-timeout 60000
+                  :oauth-token  api-key
                   :content-type :json
                   :body         (json/write-str {"model"     model
                                                  "state"     state

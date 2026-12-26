@@ -6,7 +6,9 @@
 (defn get-session
   "GET the Fastmail JMAP session document; returns it parsed (string keys)."
   [token]
-  (-> (http/get "https://api.fastmail.com/jmap/session" {:oauth-token token})
+  (-> (http/get "https://api.fastmail.com/jmap/session" {:connection-timeout 10000
+                                                          :socket-timeout 60000
+                                                          :oauth-token token})
       :body
       json/read-str))
 
@@ -14,7 +16,9 @@
   "POST JMAP method-calls [method args call-id] with context; returns parsed response."
   [context method-calls]
   (-> (http/post (:api-url context)
-                 {:oauth-token  (:token context)
+                 {:connection-timeout 10000
+                  :socket-timeout 60000
+                  :oauth-token  (:token context)
                   :content-type :json
                   :body         (json/write-str
                                   {"using"       ["urn:ietf:params:jmap:core" "urn:ietf:params:jmap:mail"]

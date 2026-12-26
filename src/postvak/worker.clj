@@ -31,9 +31,11 @@
       (let [{:keys [category confidence]} (classify/classify llm email)
             unsure? (= confidence "low")]
         (when-not dry-run?
-          (jmap/set-labels-and-keywords context id
-                                        (labels/labels-for category unsure?)
-                                        (labels/keywords-for category unsure? (:model llm))))
+          (let [{:keys [not-updated]} (jmap/set-labels-and-keywords context id
+                                                                    (labels/labels-for category unsure?)
+                                                                    (labels/keywords-for category unsure? (:model llm)))]
+            (when (seq not-updated)
+              (throw (ex-info (str "Email/set refused: " not-updated) {})))))
         {:id id :category category :unsure? unsure?})
       (catch Exception e
         (if (permanent-error? e)

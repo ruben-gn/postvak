@@ -7,11 +7,17 @@
 
 (def stop? (atom false))
 
+(defn mark-ok!
+  "Write the time to `path` after an error-free pass; rpi's health check alerts when it goes stale."
+  [path {:keys [errors]}]
+  (when (and path (zero? errors))
+    (spit path (quot (System/currentTimeMillis) 1000))))
+
 (defn start!
   "Run passes against `context` on `poll-interval-ms`, until `stop?` is set. Blocks."
-  [context {:keys [poll-interval-ms] :as opts}]
+  [context {:keys [poll-interval-ms ok-marker] :as opts}]
   (while (not @stop?)
-    (worker/run-pass! context opts)
+    (mark-ok! ok-marker (worker/run-pass! context opts))
     (Thread/sleep poll-interval-ms)))
 
 (defn -main [& _args]

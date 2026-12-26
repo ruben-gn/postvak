@@ -11,7 +11,7 @@
 
 (defn load-config
   "Build the config map: {:fastmail-token :llm {:backend :base-url :api-key :model}
-  :poll-interval-ms :batch-size :backlog-since :dry-run?}."
+  :poll-interval-ms :batch-size :backlog-since :dry-run? :ok-marker}."
   []
   (let [home    (System/getProperty "user.home")
         backend (keyword (env-or "LLM_BACKEND" "decisions"))
@@ -24,7 +24,8 @@
      :poll-interval-ms (Long/parseLong (env-or "POLL_INTERVAL_MS" "30000"))
      :batch-size       (Long/parseLong (env-or "BATCH_SIZE" "10"))
      :backlog-since    (env-or "BACKLOG_SINCE" "2025-01-01T00:00:00Z")
-     :dry-run?         (not= "false" (env-or "DRY_RUN" "true"))}))
+     :dry-run?         (not= "false" (env-or "DRY_RUN" "true"))
+     :ok-marker        (System/getenv "OK_MARKER")}))
 
 (comment
   (load-config)
