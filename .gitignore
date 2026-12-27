@@ -11,5 +11,9 @@
 __pycache__/
 *.pyc
 
-/eval/*.html
-/eval/*.log
+# Real mail and everything derived from it. Only the results are public.
+/eval/*
+!/eval/RESULTS.md
+/BLOG_NOTES*
+*.jsonl
+.env*

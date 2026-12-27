@@ -1,8 +1,10 @@
-# Postvak — local LLM email classifier (Clojure)
+# Postvak — LLM email classifier (Clojure)
 
 Classifies Fastmail email via JMAP using a cloud LLM (Jev 1.13 via OpenRouter, ZDR). Runner is live; see PLAN.md.
 
 ## How we work on this project
+
+> This is how the hand-written phase worked (June–July 2026). From September the agent wrote the code too.
 
 Ruben is an experienced Java/Kotlin developer and tech lead (10 yrs). He knows
 programming and architecture cold. He's new to Clojure's stdlib, dependency
@@ -37,8 +39,7 @@ bottom of namespaces as a living scratchpad.
 ## Decisions locked in
 - **Editor/REPL**: IntelliJ + Cursive.
 - **Build/deps**: `deps.edn` (tools.deps) — modern default.
-- **Runner architecture**: TBD. We design it together first, as senior
-  developers designing an application, *before* writing code.
+- **Runner architecture**: see PLAN.md.
 
 ## Style
 - Lighter comments — only what aids future edits.

@@ -1,7 +1,10 @@
 # gaps.md
 
-Judgement calls made while finishing the runner, without asking first. Walk through
+Judgement calls the agent made while finishing the runner, without asking first. Walk through
 these together — this file exists so nothing gets silently baked in.
+
+> Written on 12 September 2026 and kept as it was. 1, 3, 4, 9 and 16 have been overtaken since. Some paths,
+> files and PLAN.md sections mentioned here aren't in the public repo.
 
 1. **blob mismatch** — `prompts.blob` (Python, `~/server/fastmail-classifier/`) puts
    `Bulk:` and `Attachment:` on one line; `classify.clj/blob` puts them on two.
