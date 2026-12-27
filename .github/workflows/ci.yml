@@ -1,0 +1,60 @@
+name: CI
+
+# Build (runs the tests), boot, publish. hobby's poller deploys :latest.
+# The weekly run also bumps deps.edn (Dependabot can't) and picks up patched base images.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    env:
+      IMG: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Only deps.edn is mounted, so antq never sees the repo token.
+      - name: Bump dependencies
+        if: github.event_name == 'schedule'
+        run: |
+          docker run --rm -v "$PWD/deps.edn:/w/deps.edn" -w /w clojure:temurin-21-tools-deps clojure \
+            -Sdeps '{:deps {com.github.liquidz/antq {:mvn/version "2.11.1276"}}}' -M -m antq.core \
+            --upgrade --force --no-changes
+
+      - run: docker build --pull -t $IMG:latest -t $IMG:$GITHUB_SHA .
+
+      # Without network it should get as far as looking up Fastmail. Same restrictions as the hub compose.
+      - name: Boot
+        run: |
+          echo fake > token
+          docker run --network none --user 1000 --read-only --tmpfs /tmp:exec --cap-drop ALL \
+            -e JAVA_TOOL_OPTIONS=-Duser.home=/tokens \
+            -v "$PWD/token:/tokens/.fastmail-token:ro" -v "$PWD/token:/tokens/.openrouter-token:ro" \
+            $IMG:latest 2>&1 | tee boot.log || true
+          grep -q 'UnknownHostException: api.fastmail.com' boot.log
+
+      - name: Publish
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push --all-tags $IMG
+
+      - name: Commit bumps
+        if: github.event_name == 'schedule'
+        run: |
+          git diff --quiet deps.edn && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Bump dependencies' deps.edn
+          git push

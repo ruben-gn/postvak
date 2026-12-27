@@ -4,7 +4,8 @@ COPY deps.edn build.clj ./
 RUN clojure -P -T:build
 COPY src src
 COPY resources resources
-RUN clojure -T:build uber
+COPY test test
+RUN clojure -M:test && clojure -T:build uber
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
