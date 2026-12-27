@@ -1,7 +1,7 @@
 name: CI
 
 # Build (runs the tests), boot, publish. hobby's poller deploys :latest.
-# The weekly run also bumps deps.edn (Dependabot can't) and picks up patched base images.
+# The weekly run picks up patched base images.
 on:
   pull_request:
   push:
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   packages: write
 
 concurrency:
@@ -24,14 +24,6 @@ jobs:
       IMG: ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # Only deps.edn is mounted, so antq never sees the repo token.
-      - name: Bump dependencies
-        if: github.event_name == 'schedule'
-        run: |
-          docker run --rm -v "$PWD/deps.edn:/w/deps.edn" -w /w clojure:temurin-21-tools-deps clojure \
-            -Sdeps '{:deps {com.github.liquidz/antq {:mvn/version "2.11.1276"}}}' -M -m antq.core \
-            --upgrade --force --no-changes
 
       - run: docker build --pull -t $IMG:latest -t $IMG:$GITHUB_SHA .
 
@@ -50,11 +42,3 @@ jobs:
         run: |
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker push --all-tags $IMG
-
-      - name: Commit bumps
-        if: github.event_name == 'schedule'
-        run: |
-          git diff --quiet deps.edn && exit 0
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m 'Bump dependencies' deps.edn
-          git push
