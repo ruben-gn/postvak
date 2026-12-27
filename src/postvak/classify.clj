@@ -31,7 +31,7 @@
 
 (def category-question (criteria-question rules))
 
-;; Below this Jev confidence the email is labelled unsure. On the eval set it flags 4/5 misses, 3/111 hits.
+;; Below this Jev confidence the email is labelled unsure. On the v2 eval set it flags 0/4 misses, 4/112 hits (v1: 4/5 and 3/111).
 (def min-confidence 0.6)
 
 (defn yn [p] (if p "yes" "no"))

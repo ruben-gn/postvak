@@ -21,7 +21,7 @@
                  (#{"invalidArguments" "accountNotFound" "forbidden" "notFound"} (get data "type"))))))
 
 (defn classify-one!
-  "Classify one email and, unless dry-run, write its labels+keywords back.
+  "Classify one email and write its labels+keywords back, or only print them in a dry run.
   Returns {:id :category :unsure?}, or {:id :error} for a transient failure —
   the email is left unprocessed and picked up again next pass. Rethrows a
   permanent error so the pass stops instead of quietly skipping bad state."
@@ -30,7 +30,8 @@
     (try
       (let [{:keys [category confidence]} (classify/classify llm email)
             unsure? (= confidence "low")]
-        (when-not dry-run?
+        (if dry-run?
+          (println (str category (when unsure? " (Unsure)") ": " (get email "subject")))
           (let [{:keys [not-updated]} (jmap/set-labels-and-keywords context id
                                                                     (labels/labels-for category unsure?)
                                                                     (labels/keywords-for category unsure? (:model llm)))]
