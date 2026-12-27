@@ -3,6 +3,8 @@
 
 (defn slurp-trimmed [path] (clojure.string/trim (slurp path)))
 
+(defn slurp-if-exists [path] (when (.isFile (java.io.File. path)) (slurp-trimmed path)))
+
 (defn env-or [name default] (or (System/getenv name) default))
 
 (def backend-defaults
@@ -16,10 +18,10 @@
   (let [home    (System/getProperty "user.home")
         backend (keyword (env-or "LLM_BACKEND" "decisions"))
         {:keys [base-url model]} (backend-defaults backend)]
-    {:fastmail-token   (env-or "FASTMAIL_TOKEN" (slurp-trimmed (str home "/.fastmail-token")))
+    {:fastmail-token   (or (System/getenv "FASTMAIL_TOKEN") (slurp-trimmed (str home "/.fastmail-token")))
      :llm              {:backend  backend
                         :base-url (env-or "LLM_BASE_URL" base-url)
-                        :api-key  (env-or "OPENROUTER_TOKEN" (slurp-trimmed (str home "/.openrouter-token")))
+                        :api-key  (or (System/getenv "OPENROUTER_TOKEN") (slurp-if-exists (str home "/.openrouter-token")))
                         :model    (env-or "LLM_MODEL" model)}
      :poll-interval-ms (Long/parseLong (env-or "POLL_INTERVAL_MS" "30000"))
      :batch-size       (Long/parseLong (env-or "BATCH_SIZE" "10"))
